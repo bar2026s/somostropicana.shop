@@ -1,0 +1,16 @@
+[build]
+  command = "pnpm --filter @vibe/app-vite build:client"
+  publish = "apps/vite/dist"
+  functions = "apps/vite/netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+  PNPM_VERSION = "9.15.0"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

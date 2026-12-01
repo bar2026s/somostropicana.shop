@@ -1,0 +1,52 @@
+TROPICANA — META PIXEL + CONVERSIONS API (NETLIFY)
+=================================================
+
+ARCHIVOS
+- apps/vite/netlify/functions/meta-capi.mjs   -> la Function (CAPI)
+- apps/vite/netlify.toml                      -> build, publish y functions
+- apps/vite/client/lib/metaMeasurement.ts      -> eventos del navegador
+
+El navegador (build de producción en https) envía cada evento a
+/.netlify/functions/meta-capi con el mismo event_name y event_id que usa el
+píxel (eventID). La Function añade event_time, action_source "website",
+client_user_agent (cabecera) e IP (context.ip de Netlify), valida nombres e
+importes y reenvía a Meta. No se envía Purchase. No se duplica PageView.
+
+CONFIGURACIÓN EN NETLIFY (proyecto somostropicana)
+1. Site configuration > Build & deploy > Build settings:
+   Base directory: apps/vite
+   Package directory: (vacío)
+   Build command / Publish / Functions: déjalos vacíos (manda netlify.toml).
+2. Environment variables (scope: Functions):
+   META_CAPI_ACCESS_TOKEN = token de Meta (nunca en archivos ni con VITE_)
+   Opcionales: META_ALLOWED_ORIGINS = https://tu-dominio,https://www.tu-dominio
+               META_TEST_EVENT_CODE = código de Eventos de prueba (temporal)
+
+CÓMO SUBIR (IMPORTANTE)
+Arrastrar una carpeta o ZIP en la pestaña Deploys NO despliega Functions:
+solo publica archivos estáticos. Usa una de estas dos vías:
+A) Repositorio Git conectado: sube la RAÍZ del monorepo (package.json,
+   pnpm-lock.yaml, pnpm-workspace.yaml, turbo.json, apps/, packages/; sin
+   node_modules, dist ni .git) y Netlify compila web + Function.
+B) Netlify CLI desde la raíz del monorepo descomprimida:
+   npm i -g netlify-cli
+   netlify link            (elige somostropicana)
+   netlify deploy --build  (borrador; revisa)
+   netlify deploy --build --prod
+
+COMPROBAR QUE meta-capi APARECE
+1. En el log del deploy busca "Functions bundling" con meta-capi.
+2. Pestaña Logs > Functions: debe listar meta-capi.
+3. Abre https://TU-SITIO/.netlify/functions/meta-capi en el navegador:
+   debe responder JSON {"ok":false,"error":"method_not_allowed"} o
+   "origin_not_allowed" (no la página de la tienda ni un 404).
+
+PROBAR EN META (Eventos de prueba)
+1. Pon META_TEST_EVENT_CODE en Netlify y redepliega.
+2. Abre la tienda publicada sin bloqueadores. Haz: Comprar (AddToCart),
+   Enviar pedido por WhatsApp desde el carrito (InitiateCheckout + Contact),
+   WhatsApp del header (Contact).
+3. Cada evento debe verse como Navegador y Servidor con el mismo Event ID,
+   marcado como deduplicado. En DevTools > Network la petición a
+   meta-capi debe responder {"ok":true,"events_received":1}.
+4. Borra META_TEST_EVENT_CODE y redepliega al terminar.
