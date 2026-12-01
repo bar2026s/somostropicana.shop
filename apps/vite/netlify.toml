@@ -1,10 +1,8 @@
-# Only used if Netlify "Base directory" is set to apps/vite.
-# Recommended: leave Base directory EMPTY and use the root netlify.toml instead.
-# Paths here are relative to apps/vite.
+# Netlify builds this monorepo from the repository root.
 [build]
   command = "pnpm --filter @vibe/app-vite build:client"
-  publish = "dist"
-  functions = "netlify/functions"
+  publish = "apps/vite/dist"
+  functions = "apps/vite/netlify/functions"
 
 [build.environment]
   NODE_VERSION = "22"
